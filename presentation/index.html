@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samostabilizujący się protokół na zbiór niezależny w sieciach ad hoc</title>
+<link rel="stylesheet" href="vendor/reveal/reveal.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/sim.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- ======================================================================= -->
+<section class="title-slide" data-state="no-number"><div class="title-in">
+  <h1>Samostabilizujący się protokół na zbiór niezależny w sieciach ad hoc</h1>
+  <p class="subtitle">Systemy Rozproszone</p>
+  <hr>
+  <p class="meta">Kacper Paciorek</p>
+  <p class="meta" id="today"></p>
+  <p class="ref">Na podstawie: W. Goddard, S. T. Hedetniemi, D. P. Jacobs, P. K. Srimani,
+    <em>Self-Stabilizing Protocols for Maximal Matching and Maximal Independent Sets
+    for Ad Hoc Networks</em>, IPDPS 2003.</p>
+</div></section>
+
+<section class="f" data-title="Plan prezentacji">
+  <ol class="toc"></ol>
+</section>
+
+<!-- ======================================================================= -->
+<section class="sec" data-sec="Treść problemu"></section>
+
+<section class="f" data-title="Maksymalny zbiór niezależny">
+  <p>\(S \subseteq V\) jest <b>niezależny</b>, gdy żadne dwa wierzchołki z \(S\) nie są sąsiednie.
+    <b>Maksymalny</b>: nie da się do niego dodać żadnego wierzchołka, czyli każdy
+    \(v \notin S\) ma sąsiada w \(S\).</p>
+  <div class="cols three mis">
+    <figure>
+      <svg data-diagram="mis" data-set="4" data-free="1"></svg>
+      <figcaption><b>nie</b> maksymalny<br>(można dodać zielony)</figcaption>
+    </figure>
+    <figure class="fragment">
+      <svg data-diagram="mis" data-set="1,4"></svg>
+      <figcaption><b>maksymalny</b><br>\(|S| = 2\)</figcaption>
+    </figure>
+    <figure class="fragment">
+      <svg data-diagram="mis" data-set="2,3,5"></svg>
+      <figcaption><b>największy</b><br>\(|S| = 3\)</figcaption>
+    </figure>
+  </div>
+  <p class="fragment">Interesuje nas zbiór <em>maksymalny</em> (w sensie zawierania), a nie
+    <em>największy</em>. Największy to problem NP-trudny, maksymalny daje się znaleźć zachłannie.</p>
+</section>
+
+<section class="f" data-title="Treść problemu">
+  <p><b>Cel</b>: Utrzymywanie zbioru niezależnego przy zmieniającej się topologii sieci</p>
+  <div class="cols">
+    <div style="flex: 0 0 62%">
+      <ol>
+        <li class="fragment" data-fragment-index="1">\(G = (V, E)\) graf nieskierowany połączeń między węzłami sieci</li>
+        <li class="fragment" data-fragment-index="2">\(V\) - stałe z unikatowymi id.</li>
+        <li class="fragment" data-fragment-index="3">\(E\) - zmienia się w czasie. Zachowana spójność.</li>
+        <li class="fragment" data-fragment-index="4">Algorytm <b>samostabilizujący</b> - działa w sposób ciągły.</li>
+        <li class="fragment" data-fragment-index="5">Obliczenia w <b>synchronicznych rundach</b>.</li>
+        <li class="fragment" data-fragment-index="6">Wiedza jest lokalna. Każdy węzeł zna status swój i sąsiadów</li>
+      </ol>
+    </div>
+    <div class="center small fragment" data-fragment-index="1">
+      <div>Przed: \(S = \{4, 5\}\)</div>
+      <svg data-diagram="change" data-phase="before" class="small-graph"></svg>
+      <div class="fragment" data-fragment-index="3">
+        <div>Po dodaniu krawędzi \(\{4, 5\}\)<br>i stabilizacji: \(S = \{3, 5\}\)</div>
+        <svg data-diagram="change" data-phase="after" class="small-graph"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<section class="sec" data-sec="Model systemu"></section>
+
+<section class="f" data-title="Wiadomości beacon">
+  <div class="cols">
+    <div style="flex: 0 0 58%">
+      <ul>
+        <li>Każdy węzeł co okres \(T\) rozgłasza do wszystkich w zasięgu <b>beacon</b>.</li>
+        <li class="fragment" data-fragment-index="1">Węzeł \(i\) utrzymuje listę sąsiadów \(N(i)\) i timer dla każdego \(j \in N(i)\):
+          <ul>
+            <li class="fragment" data-fragment-index="2">beacon od \(j \notin N(i)\) \(\Rightarrow\) dodaj \(j\) do \(N(i)\)
+              <span class="tag teal">nowa krawędź</span></li>
+            <li class="fragment" data-fragment-index="3">beacon od \(j \in N(i)\) \(\Rightarrow\) wyzeruj timer \(j\)</li>
+            <li class="fragment" data-fragment-index="4">timer \(j\) wygasł \(\Rightarrow\) usuń \(j\) z \(N(i)\)
+              <span class="tag red">krawędź znikła</span></li>
+          </ul>
+        </li>
+        <li class="fragment" data-fragment-index="5">Warstwa łącza zapewnia dwukierunkowe, niezawodne łącza FIFO.</li>
+      </ul>
+    </div>
+    <div class="center">
+      <svg data-diagram="beacon" class="beacon-svg"></svg>
+      <table class="tbl fragment" data-fragment-index="1">
+        <caption>\(N(i)\) w węźle \(i\)</caption>
+        <tr><th>sąsiad \(j\)</th><th>timer</th></tr>
+        <tr><td>\(a\)</td><td>\(0.3\,T\)</td></tr>
+        <tr><td>\(b\)</td><td><span class="r-stack"><span class="fragment fade-out" data-fragment-index="3">\(1.1\,T\)</span><span class="fragment teal" data-fragment-index="3">\(0\)</span></span></td></tr>
+        <tr class="fragment strike" data-fragment-index="4"><td>\(c\)</td><td>\(0.6\,T\)</td></tr>
+        <tr class="fragment teal" data-fragment-index="2"><td>\(d\)</td><td>\(0\)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="f" data-title="Stan sąsiadów w beaconie i rundy">
+  <div class="cols">
+    <div style="flex: 0 0 58%">
+      <ul>
+        <li>Beacon niesie stan nadawcy: \(\langle i, x(i) \rangle\), gdzie \(x(i) = 1\), gdy \(i\)
+          uważa, że jest w zbiorze. Węzeł pamięta ostatnie \(x(j)\) każdego sąsiada.</li>
+        <li class="fragment"><b>Runda</b>: każdy węzeł otrzymał beacony od wszystkich sąsiadów. W tym momencie aktualizuje swój stan</li>
+      </ul>
+    </div>
+    <div class="center">
+      <svg data-diagram="table-beacons" class="beacon-svg"></svg>
+      <table class="tbl">
+        <caption>tablica w węźle \(i\)</caption>
+        <tr><th>\(j\)</th><th>\(x(j)\)</th><th>timer</th></tr>
+        <tr><td>\(a\)</td><td>\(1\)</td><td>\(0.3\,T\)</td></tr>
+        <tr><td>\(b\)</td><td>\(0\)</td><td>\(1.1\,T\)</td></tr>
+        <tr><td>\(c\)</td><td>\(0\)</td><td>\(0.6\,T\)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="f" data-title="Gdzie w tym modelu jest nasz algorytm?">
+  <div class="cols vcenter">
+    <div class="layers">
+      <div class="box"><div>Warstwa łącza:<br>wysyłanie / odbiór beaconów</div></div>
+      <div class="down"><span>\(\langle j, x(j)\rangle\)</span></div>
+      <div class="box"><div>Odkrywanie sąsiadów i aktualizacja ich stanu</div></div>
+      <div class="down"><span>\(\{x(j) : j \in N(i)\}\)</span></div>
+      <div class="box alg"><div><b>Algorytm SMI</b>\(\Rightarrow\) nowe \(x(i)\)</div></div>
+      <div class="loop"><span>\(x(i)\) do<br>następnego<br>beaconu</span></div>
+    </div>
+    <div>
+      <p class="fragment">Algorytm nie wysyła własnych wiadomości. Stan przekazywany tylko w wiadomościach beacon. Algorytm działa na podstawie danych w tablicy zaktualizowanych w niższych warstwach</p>
+    </div>
+  </div>
+</section>
+
+<section class="f" data-title="Co to znaczy, że algorytm jest samostabilizujący?">
+  <ul>
+    <li>Topologia sieci może się zmieniać w dowolnym momencie: krawędzie pojawiają się i znikają.</li>
+    <li class="fragment">Wartości \(x(i)\) mogą przestać poprawnie definiować maksymalny zbiór niezależny.</li>
+    <li class="fragment">Algorytm jest <b>samostabilizujący</b>, jeśli z <b>każdego</b> stanu
+      w skończonej liczbie rund dochodzi do (maksymalnego) zbioru niezależnego</li>
+    <li class="fragment">… i wtedy <b>nic nie robi</b>: żadna reguła nie jest aktywna, więc stan się
+      nie zmienia, dopóki topologia znowu się nie zmieni.</li>
+  </ul>
+  <div class="timeline fragment">
+    <span class="st any">dowolny stan</span><span class="ar">skończenie wiele rund</span>
+    <span class="st ok">MIS, nic się nie dzieje</span><span class="ar ch">zmiana topologii</span>
+    <span class="st any">dowolny stan</span><span class="ar">skończenie wiele rund</span>
+    <span class="st ok">MIS, nic się nie dzieje</span>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<section class="sec" data-sec="Algorytm"></section>
+
+<section class="f" data-title="Algorytm SMI">
+  <p>Każdy węzeł \(i\) ma jeden bit \(x(i)\). <b>Większe ID wygrywa.</b></p>
+  <div class="algo big">
+    <div class="kw">w każdej rundzie, węzeł \(i\):</div>
+    <div class="blk">
+      <div>\(B \gets \{\, j \in N(i) : j > i \,\wedge\, x(j) = 1 \,\}\)</div>
+      <div><span class="kw">jeśli</span> \(x(i) = 0 \,\wedge\, B = \emptyset\) <span class="kw">to</span></div>
+      <div class="blk"><div>\(x(i) \gets 1\) <span class="cm">▷ R1: wejdź</span></div></div>
+      <div><span class="kw">jeśli</span> \(x(i) = 1 \,\wedge\, B \neq \emptyset\) <span class="kw">to</span></div>
+      <div class="blk"><div>\(x(i) \gets 0\) <span class="cm">▷ R2: wyjdź</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="f sim-slide" data-title="Symulator">
+  <div id="sim"></div>
+</section>
+
+<!-- ======================================================================= -->
+<section class="sec" data-sec="Analiza algorytmu"></section>
+
+<section class="f" data-title="Poprawność: stan stabilny to MIS">
+  <p><b>Lemat 13.</b> Jeśli nikt nie może wykonać ruchu, to \(S = \{\, i : x(i) = 1 \,\}\) jest
+    maksymalnym zbiorem niezależnym.</p>
+  <ul>
+    <li class="fragment"><b>Niezależny</b> (Lemat 11): gdyby \(i &lt; j\) były sąsiadami i
+      \(x(i) = x(j) = 1\), to \(i\) ma większego sąsiada w \(S\), więc R2 jest aktywna w \(i\).
+      Sprzeczność.</li>
+    <li class="fragment"><b>Maksymalny</b> (Lemat 12): gdyby \(x(i) = 0\) i żaden sąsiad \(i\) nie
+      był w \(S\), to w szczególności żaden <em>większy</em> sąsiad nie jest w \(S\), więc R1 jest
+      aktywna w \(i\). Sprzeczność.</li>
+  </ul>
+</section>
+
+<section class="f" data-title="Twierdzenie: stabilizacja w co najwyżej \(n\) rundach">
+  <p><b>Twierdzenie 2.</b> Z dowolnego stanu algorytm SMI stabilizuje się w co najwyżej \(n\) rundach.</p>
+  <div class="fragment">
+    <p><b>Obserwacja.</b> Jedna runda to dokładnie
+      \[ x_{t+1}(i) = 1 \iff \nexists\, j \in N(i) : j > i \,\wedge\, x_t(j) = 1 . \]
+      Nowa wartość \(i\) zależy tylko od
+      <b>większych</b> sąsiadów.</p>
+  </div>
+  <p class="fragment"><b>Lemat.</b> Niech \(v_1 > v_2 > \dots > v_n\) (węzły posortowane malejąco
+    po ID). Wtedy dla każdego \(k\) wartość \(x_t(v_k)\) jest stała dla wszystkich \(t \geq k\).</p>
+</section>
+
+<section class="f" data-title="Dowód">
+  <p>Indukcja po \(k\):</p>
+  <ul>
+    <li class="fragment">\(k = 1\): \(v_1\) nie ma większych sąsiadów, więc \(x_t(v_1) = 1\) dla \(t \geq 1\).</li>
+    <li class="fragment">\(k > 1\): więksi sąsiedzi \(v_k\) należą do \(\{v_1, \dots, v_{k-1}\}\).
+      Z założenia ich wartości są stałe dla \(t \geq k - 1\). Zatem dla \(t \geq k\) wartość
+      \(x_t(v_k)\) jest liczona z tych samych danych, więc jest stała.</li>
+    <li class="fragment">Dla \(t \geq n\) nic się nie zmienia, czyli <b>po co najwyżej \(n\) rundach
+      stan jest stabilny</b>, a z Lematu 13 jest to MIS.</li>
+  </ul>
+</section>
+
+<section class="f" data-title="Ograniczenie \(n\) jest osiągane">
+  <div class="cols vcenter">
+    <div style="flex: 0 0 50%">
+      <p>Ścieżka \(1 - 2 - \dots - n\), start z \(x \equiv 0\).</p>
+      <p>Węzeł \(n - k + 1\) ustala się dopiero w <span class="nowrap">rundzie \(k\):</span> każdy czeka na większego
+        sąsiada. Dla \(n = 5\) stabilizacja po dokładnie \(5\) rundach.</p>
+    </div>
+    <div class="center">
+      <div data-diagram="path-table" data-n="5"></div>
+      <div class="small muted">tło: wartości już ostateczne</div>
+    </div>
+  </div>
+</section>
+
+<section class="f" data-title="Liczba wiadomości">
+  <ul>
+    <li>W każdej rundzie każdy węzeł rozgłasza jeden beacon: \(n\) rozgłoszeń, \(2|E|\) odebranych
+      wiadomości.</li>
+    <li class="fragment">Do stabilizacji \(\leq n\) rund, więc łącznie \(\leq n^2\) rozgłoszeń i
+      \(\leq 2n|E| = O(n|E|) \) odebranych wiadomości, każda po \(O(\log n)\)
+      bitów (ID i bit \(x\)).</li>
+    <li class="fragment">Beacony są wysyłane <em>i tak</em> (odkrywanie sąsiadów). Rzeczywisty koszt
+      algorytmu to <b>1 dodatkowy bit na beacon</b> i zero dodatkowych wiadomości.</li>
+  </ul>
+</section>
+
+</div></div>
+
+<script src="vendor/reveal/reveal.js"></script>
+<script src="vendor/reveal/plugin/notes.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/smi.js"></script>
+<script src="js/graphview.js"></script>
+<script src="js/simulator.js"></script>
+<script src="js/slides.js"></script>
+</body>
+</html>

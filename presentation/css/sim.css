@@ -1,0 +1,58 @@
+/* Simulator slide */
+.reveal .sim-slide .fb { padding: 14px 18px 30px; }
+.sim { display: grid; grid-template-columns: 1fr 340px; gap: 16px; height: 100%; font-size: 18px; }
+
+.sim-stage { position: relative; background: #fff; border: 1px solid #DDE2E3; border-radius: 8px; min-height: 0; }
+.sim-stage svg { width: 100%; height: 100%; display: block; touch-action: none; }
+.sim-stage svg[data-tool=edge] .gv-node, .sim-stage svg[data-tool=edge] .gv-edge { cursor: crosshair; }
+.sim-stage svg[data-tool=bit] .gv-node { cursor: pointer; }
+.sim-stage svg[data-tool=node] { cursor: copy; }
+.sim-stage svg[data-tool=node] .gv-node { cursor: not-allowed; }
+.sim-stage svg[data-tool=move] .gv-node { cursor: grab; }
+.sim-legend { position: absolute; left: 14px; bottom: 34px; right: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px;
+  font-size: 16px; color: var(--teal); pointer-events: none; }
+.sim-legend .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: -3px;
+  margin-right: 6px; box-sizing: border-box; }
+.sim-legend .dot.in { background: var(--in-fill); border: 2px solid var(--in-stroke); }
+.sim-legend .dot.ring { border: 2px dashed var(--red); }
+.sim-legend .dot.free { background: var(--free-fill); border: 2px dashed var(--acc-teal); }
+.sim-legend .bar { display: inline-block; width: 24px; height: 5px; background: var(--conflict); vertical-align: 4px; margin-right: 6px; }
+.sim-hint { position: absolute; left: 14px; bottom: 9px; right: 14px; font-size: 16px; color: var(--muted); pointer-events: none; }
+.sim-warn { position: absolute; left: 12px; top: 10px; font-size: 16px; background: #FDE3DF; color: #A3261A;
+  border-radius: 12px; padding: 3px 12px; }
+
+.sim-panel { display: flex; flex-direction: column; gap: 13px; min-height: 0; }
+.sim-round { line-height: 1.1; }
+.sim-round .num { font-size: 58px; font-weight: 500; margin-right: 10px; vertical-align: -4px; }
+.sim-round .lbl { font-size: 18px; }
+.sim-round .bound { font-size: 17px; color: var(--muted); margin-top: 2px; }
+.sim-round .bound b { color: #14753A; }
+
+.sim-row { display: flex; gap: 8px; }
+.sim-row.wrap { flex-wrap: wrap; gap: 6px; }
+.sim button {
+  font: inherit; font-size: 17px; color: var(--teal); background: #fff;
+  border: 1.5px solid var(--teal); border-radius: 6px; padding: 5px 11px; cursor: pointer;
+}
+.sim button:hover:not(:disabled) { background: #EEF1F2; }
+.sim button:disabled { opacity: .35; cursor: default; }
+.sim button.primary { background: var(--teal); color: #fff; flex: 1; }
+.sim button.primary:hover { background: #33494E; }
+.sim-play button { font-size: 19px; }
+
+.sim-status { display: flex; flex-wrap: wrap; gap: 5px; }
+.sim .chip { border-radius: 12px; padding: 2px 10px; font-size: 16px; }
+.sim .chip.ok { background: #DFF3E4; color: #14753A; }
+.sim .chip.bad { background: #FDE3DF; color: #A3261A; }
+.sim .chip.plain { background: #EEF1F2; }
+
+.sim-group .lbl { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 5px; }
+.sim-group .nval { text-transform: none; letter-spacing: 0; float: right; }
+.sim .seg { display: flex; }
+.sim .seg button { border-radius: 0; flex: 1; padding: 5px 4px; margin-left: -1.5px; }
+.sim .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.sim .seg button:last-child { border-radius: 0 6px 6px 0; }
+.sim .seg button.on { background: var(--teal); color: #fff; }
+.sim .nslider { width: 100%; margin-top: 8px; accent-color: var(--orange); }
+.sim-group.toggles { display: flex; gap: 18px; font-size: 17px; }
+.sim-group.toggles input { accent-color: var(--orange); }
