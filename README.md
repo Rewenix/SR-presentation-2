@@ -7,7 +7,7 @@ Opracowano na podstawie "Self-Stabilizing Protocols for Maximal Matching and Max
 - report - raport w latechu
 
 ## Prezentacja reveal.js
-Otworzyć `presentation-reveal/index.html` w przeglądarce (działa offline, także z `file://`; biblioteki są w `vendor/`).
+Otworzyć `presentation/index.html` w przeglądarce (działa offline, także z `file://`; biblioteki są w `vendor/`).
 - `F` - pełny ekran, `O` - przegląd slajdów, `S` - widok prowadzącego
 - symulator (slajd „Symulator”) obsługuje się tylko myszą, klawiatura dalej przełącza slajdy
 
