@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"sync"
 )
 
@@ -143,7 +144,7 @@ func check(network *Network) bool {
 			continue
 		}
 		selectedNb := false
-		for j := 0; j < n; j++ {
+		for j := i + 1; j < n; j++ {
 			if !network.nodes[j].state.selected {
 				continue
 			}
@@ -159,6 +160,7 @@ func check(network *Network) bool {
 }
 
 func printEdges(network *Network) {
+	fmt.Println("Current edges")
 	for i := 0; i < len(network.edges); i++ {
 		for j := 0; j < len(network.edges); j++ {
 			if network.edges[i][j] {
@@ -171,9 +173,7 @@ func printEdges(network *Network) {
 	}
 }
 
-func printState(network *Network) {
-	fmt.Println("Current edges")
-	printEdges(network)
+func printSet(network *Network) {
 	fmt.Println("Selected nodes")
 	for i := 0; i < len(network.nodes); i++ {
 		if network.nodes[i].state.selected {
@@ -187,6 +187,30 @@ func makeLine(n int) Network {
 	network := makeNetwork(n)
 	for i := 0; i+1 < n; i++ {
 		toggleEdge(i, i+1, &network)
+	}
+	return network
+}
+
+// cycle is randomly renumbered
+func makeCycle(n int) Network {
+	network := makeNetwork(n)
+	p := rand.Perm(n)
+	for i := 0; i < n; i++ {
+		toggleEdge(p[i], p[(i+1)%n], &network)
+	}
+	return network
+}
+
+func makeRandom(n int, m int) Network {
+	network := makeNetwork(n)
+	for i := 0; i < n; i++ {
+		u := rand.Intn(n)
+		v := rand.Intn(n)
+		for u == v || network.edges[u][v] {
+			u = rand.Intn(n)
+			v = rand.Intn(n)
+		}
+		toggleEdge(u, v, &network)
 	}
 	return network
 }
@@ -205,13 +229,17 @@ func main() {
 	if t == 1 {
 		network = makeLine(n)
 	} else if t == 2 {
-
+		network = makeCycle(n)
 	} else if t == 3 {
-
+		fmt.Println("Select number of edges")
+		var m int
+		fmt.Scan(&m)
+		network = makeRandom(n, m)
 	} else {
 		panic("Unsupported network shape")
 	}
-	printState(&network)
+	printEdges(&network)
+	printSet(&network)
 	startSending := NewBarrier(n + 1)
 	sendComplete := NewBarrier(n + 1)
 	receiveComplete := NewBarrier(n + 1)
@@ -226,7 +254,7 @@ func main() {
 			sendComplete.Wait()
 			receiveComplete.Wait()
 			updateComplete.Wait()
-			printState(&network)
+			printSet(&network)
 			cnt++
 		}
 		fmt.Println("Independent set fixed in ", cnt, " rounds")
@@ -241,5 +269,6 @@ func main() {
 			}
 			toggleEdge(u, v, &network)
 		}
+		printEdges(&network)
 	}
 }
