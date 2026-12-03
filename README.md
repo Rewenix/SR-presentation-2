@@ -8,7 +8,7 @@ Opracowano na podstawie "Self-Stabilizing Protocols for Maximal Matching and Max
 
 ## Prezentacja reveal.js
 Otworzyć `presentation/index.html` w przeglądarce (działa offline, także z `file://`; biblioteki są w `vendor/`).
-- `F` - pełny ekran, `O` - przegląd slajdów, `S` - widok prowadzącego
+- `F` - pełny ekran, `O` - przegląd slajdów
 - symulator (slajd „Symulator”) obsługuje się tylko myszą, klawiatura dalej przełącza slajdy
 
 
