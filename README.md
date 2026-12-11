@@ -13,3 +13,4 @@ Otworzyć `presentation/index.html` w przeglądarce (działa offline, także z `
 
 
 ## Uruchomienie kodu
+W folderze `code/` użyć polecenia `go run prog.go`. 
