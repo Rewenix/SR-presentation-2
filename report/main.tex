@@ -1,0 +1,191 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\title{Samostabilizujący się algortym utrzymujący zbiór niezależny  - raport}
+\author{Kacper Paciorek}
+\date{\today}
+
+\newtheorem{theorem}{Twierdzenie}
+\newtheorem{definition}{Definicja}
+
+\begin{document}
+
+\maketitle
+
+\section{Postawienie problemu}
+Topologię sieci będziemy modelować jako graf $G=(V, E)$. Przypomnijmy najpierw definicję zbioru niezależnego.
+
+\begin{definition}
+    Podzbiór $S \subset V$ wierzchołków grafu $G$ nazywamy niezależnym jeśli dla dowolnych $u, v \in S$ w grafie nie występuje krawędź $uv$.
+\end{definition}
+
+\begin{definition}
+    Podzbiór niezależny $S$ nazywamy maksymalnym jeśli nie istnieje zbiór niezależny $S'$, taki że $S \subsetneq S'$.
+\end{definition}
+
+Warto podkreślić, że podzbiór maksymalny to co innego niż podzbiór największy. 
+
+W problemie z pracy topologia sieci nie jest stała. Zmienia się w czasie. Przyjmujemy, że zbiór wierzhołków jest stały natomiast 
+krawędzie mogą pojawiać się i znikać. W tej sytuacji nie ma sensu algorytm, który raz się zakończy. Potrzebna jest taka procedura, która będzie działać ciągle 
+i dostosowywać się do zmian. Dokładniej:
+
+\begin{definition}
+    \textbf{Algorytm samostabilizujący się} to taki algorytm który działa w sposób ciągły i z dowolonego stanu dochodzi do poprawnego w skończonej liczbie rund. Po osiągnięciu poprawnego stanu wybrany zbiór przestaja się zmieniać (algorytm się stabilizuje).
+\end{definition}
+
+Podsumowując założenia algorytmu przedstawionego w pracy:
+\begin{enumerate}
+    \item Zbiór $V$ jest stały.
+    \item Wierzchołki mają unikatowe id.
+    \item $E$ zmienia się w czasie
+    \item Algorytm wyznacza maksymalny zbiór niezależny w sposób samostabilizujący się
+    \item Obliczenia odbywają się w synchronicznych rundach.
+\end{enumerate}
+
+\subsection{Model obliczeń}
+Warto powiedzieć nieco więcej na temat modelu obliczeń. Zamiast korzystać z bezpośrednich połączeń 
+węzły komunikują się ze sobą za pomocą wiadomości \textbf{beacon}.
+
+Inspiracja jest następująca. Wyobraźmy sobie, że nasze węzły to urządzenia przenośne z komunikacją bezprzewodową. 
+Wraz z przemieszczaniem się różne pary tych urządzeń mogą wchodzić w swój zasięg lub oddalać się na tyle, że stracą połączenie. 
+Aby wiedzieć jakie urządzenia są w pobliżu urządzenia mogą regularnie wysyłać sygnał w eter, który zostanie odebrany przez wszystkie 
+urządzenia znajdujące się w zasięgu. 
+
+W ten sposób właśnie rozumiemy wiadomości \textbf{beacon}. Dochodzą one do wszystkich aktualnych sąsiadów danego węzła ale ten nie musi znać swoich sąsiadów aby wysłać im wiadomość.
+Korzystając z takich wiadomości można łatwo zaimplementować protokół utrzymujący listę aktualnych sąsiadów. W tym celu co okres $T$ wszystkie węzły wysyłają wiadomości beacon. Każdy z nich utrzymuję 
+listę aktualnych sąsiadów. Wierzchołek $i$ po otrzymaniu wiadomości od $j$ sprawdza czy jest on w aktualnej liście sąsiedztwa. Jeśli nie to jest on do niej dodawany. Ponadto wierzchołki trzymają
+czas kiedy ostatnio otrzymały komunikat od danego sąsiada. Jeśli minie zbyt długo od ostatniego komunikatu to usuwamy wierzchołek z listy sąsiadów. Zakładając to że komunikaty na pewno dochodzą z ograniczonym opóźnieniem i mamy
+zsynchronizowane zegary można zagwarantować że taka lista będzie poprawna. 
+
+Łatwo dodać do wiadomości beacon dodatkowe informację o stanie wierzchołka. W naszym przypadku będziemy przesyłać wartość $x(i)$. Jest to zmienna binarna, która znaczy czy wierzchołek uważa, że jest w zbiorze niezależnym. 
+W ten sposób każdy wierzchołek utrzymuję aktualny stan sąsiadów. 
+
+Dzięki temu właściwa część algorytmu ma dostęp do tablicy ze stanem sąsiadów i nie musi sama wysyłać ani odbierać żadnych wiadomości. 
+Przyjmujemy, że algorytm działa w rundach, gdzie jedna runda polega na przesłaniu i odebraniu wiadomości beacon a następnie zaktualizowania stanu wierzchołka na podstawie informacji z sąsiadów.
+
+
+\section{Algorytm}
+
+Jeśli $N(i)$ to sąsiedztwo wierzchołka $i$ to algorytm można opisać w następujący sposób:
+
+$$x(i) = |\{j \in N(i): j > i \land x(j) = 1\} = \emptyset|$$
+Opisując to słowami wierzchołek jest w danej rundzie aktywny dokładnie wtedy gdy w poprzedniej żaden z jego sąsiadów o większym id nie był aktywny.
+To tu wykorzystujemy założenie o unikatowych id.
+
+\section{Poprawność i stabilizacja}
+\begin{theorem}
+    Jeśli algorytm się ustabilizował to $S = \{ i: x(i) = 1 \}$ jest maksymalnym zbiorem niezależnym.
+\end{theorem}
+\begin{proof}
+    Jeśli $u, v \in S$ oraz $uv \in E$ to któryś z wierzchołków ma mniejsze id zatem przestanie być aktywny w następnej rundzie. To dowodzi, że $S$ jest niezależny.
+    Z drugiej strony jeśli $v$ nie ma żadnego sąsiada, który jest w $S$ to w szczególności nie ma żadnego sąsiada w $S$ o większym id. Oznacza to, że w następnej rundzie
+    będzie aktywny. To dowodzi, że po stabilizacji $S$ jest też maksymalny.
+\end{proof}
+
+Pozostaje jeszcze pytanie czy algorytm na pewno się stabilizuje.
+
+\begin{theorem}
+    Z dowolnego stanu algorytm stabilizuje się po co najwyżej $n$ (liczba wierzchołków) rundach.
+\end{theorem}
+\begin{proof}
+    Niech $v_1 > \dots > v_n$ to węzły posortowane malejąco po ID. Pokażemy, że wtedy wartość $x_t(v_k)$ jest stała dla wszystkich czasów
+    $t \geq k$. Zauważmy, że stan wierzchołka $v_i$ przy takiej numeracji zależy tylko od stanu wierzchołków $v_j$ dla $j < i$. Dowód przez indukcję.
+    Dla $k=1$ jest to oczywiste bo stan nie jest zależny od innych wierzchołków. Krok indukcyjny przebiega następująco. Jeśli $v_1, \dots v_i$ już się ustabilizowały to 
+    w każdej kolejnej rundzie $v_{i+1}$ ma taki sam stan bo jest obliczane na podstawie tych samych zmiennych. Mamy tylko ekstra rundę opóźnienia aby informacje z sąsiadów do nas dotarły.
+    Z udowodnionego faktu widać, że po czasie $n$ stabilizują się już wszystkie wierzchołki.
+\end{proof}
+
+
+Naturalnym pytaniem jest czy jest to optymalne ograniczenie. Okazuje, się że tak. Jest ono osiągna kiedy weźmiemy wierzchołki połączone w ścieżkę i ponumerowane po kolei.
+Wtedy w kolejnych rundach będzie się odwracał stan coraz krótszych prefiksów. Stabilizacja nastąpi dopiero po $n$ rundach.
+
+
+\section{Eksperymenty}
+
+Autorzy artykułu nie analizują średniej liczby rund do stabilizacji, podając jedynie górne ograniczenie.
+Zmierzyłem ją więc eksperymentalnie, uruchamiając program \texttt{prog.go} w trybie liczenia średniej.
+W każdej próbie generowany jest nowy graf, wszystkie wierzchołki startują jako nieaktywne,
+a liczymy rundy aż do momentu, w którym zbiór aktywnych wierzchołków jest stanem stabilnym.
+Zbadałem pięć rodzajów grafów. W pierwszej tabeli są cykle o $n$ wierzchołkach z losową permutacją numeracji
+oraz losowe grafy o $n$ wierzchołkach i $m$ krawędziach (krawędzie losowane jednostajnie, bez powtórzeń).
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lrrrrrr}
+        \hline
+        Graf & $n$ & $m$ & Liczba prób & Średnia & Min & Max \\
+        \hline
+        cykl    & 10   & 10    & 1000 & 3.11  & 2 & 6  \\
+        cykl    & 100  & 100   & 1000 & 4.51  & 3 & 8  \\
+        cykl    & 1000 & 1000  & 200  & 5.79  & 4 & 8  \\
+        \hline
+        losowy  & 100  & 50    & 1000 & 3.74  & 2 & 6  \\
+        losowy  & 100  & 100   & 1000 & 4.51  & 3 & 7  \\
+        losowy  & 100  & 200   & 1000 & 5.33  & 3 & 9  \\
+        losowy  & 100  & 500   & 1000 & 6.25  & 4 & 11 \\
+        losowy  & 100  & 1000  & 1000 & 6.80  & 3 & 13 \\
+        losowy  & 100  & 2000  & 1000 & 6.76  & 2 & 13 \\
+        \hline
+        losowy  & 1000 & 500   & 200  & 4.83  & 4 & 7  \\
+        losowy  & 1000 & 1000  & 200  & 5.79  & 5 & 8  \\
+        losowy  & 1000 & 2000  & 200  & 6.84  & 5 & 10 \\
+        losowy  & 1000 & 5000  & 200  & 8.29  & 7 & 12 \\
+        losowy  & 1000 & 10000 & 200  & 9.38  & 7 & 12 \\
+        losowy  & 1000 & 50000 & 200  & 10.79 & 8 & 15 \\
+        \hline
+    \end{tabular}
+    \caption{Liczba rund do stabilizacji, startując ze stanu, w którym żaden wierzchołek nie jest aktywny.}
+\end{table}
+
+Średnia liczba rund jest wielokrotnie mniejsza od pesymistycznego ograniczenia $n$ i rośnie bardzo powoli wraz z $n$
+(dla losowo ponumerowanych cykli wzrost $n$ dziesięciokrotnie zwiększa ją o około $1.3$ rundy).
+W grafach losowych liczba rund rośnie wraz z gęstością grafu, ale wciąż pozostaje niewielka.
+
+Druga tabela dotyczy trzech kolejnych rodzajów grafów, wszystkie z losową permutacją numeracji:
+\begin{itemize}
+    \item ścieżki o $n$ wierzchołkach (dla porównania: ścieżka ponumerowana po kolei wymaga dokładnie $n$ rund),
+    \item kwadratowe kraty o wymiarach $\sqrt{n} \times \sqrt{n}$,
+    \item losowe grafy geometryczne: $n$ punktów losowanych jednostajnie w kwadracie jednostkowym,
+    połączonych krawędzią, gdy ich odległość jest mniejsza niż $r$. Jest to typowy model sieci bezprzewodowych.
+    Pomijając efekty brzegowe, średni stopień wierzchołka wynosi około $\pi r^2 n$.
+\end{itemize}
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lrrrrrr}
+        \hline
+        Graf & $n$ & Parametr & Liczba prób & Średnia & Min & Max \\
+        \hline
+        ścieżka     & 10   &                 & 1000 & 2.98 & 2 & 6  \\
+        ścieżka     & 100  &                 & 1000 & 4.52 & 3 & 8  \\
+        ścieżka     & 1000 &                 & 200  & 5.86 & 5 & 9  \\
+        \hline
+        krata       & 100  & $10 \times 10$  & 1000 & 5.17 & 3 & 9  \\
+        krata       & 400  & $20 \times 20$  & 1000 & 6.15 & 4 & 11 \\
+        krata       & 900  & $30 \times 30$  & 200  & 6.75 & 5 & 10 \\
+        \hline
+        geometryczny & 100  & $r = 0.1$  & 1000 & 4.24 & 3 & 9  \\
+        geometryczny & 100  & $r = 0.2$  & 1000 & 5.03 & 3 & 9  \\
+        geometryczny & 100  & $r = 0.3$  & 1000 & 4.93 & 2 & 10 \\
+        geometryczny & 1000 & $r = 0.05$ & 200  & 6.66 & 5 & 11 \\
+        geometryczny & 1000 & $r = 0.1$  & 200  & 7.37 & 6 & 10 \\
+        geometryczny & 1000 & $r = 0.2$  & 200  & 6.53 & 4 & 12 \\
+        \hline
+    \end{tabular}
+    \caption{Liczba rund do stabilizacji dla ścieżek, krat i grafów geometrycznych, startując ze stanu, w którym żaden wierzchołek nie jest aktywny.}
+\end{table}
+
+Ścieżki z losową numeracją zachowują się praktycznie tak samo jak cykle, mimo że ścieżka ponumerowana po kolei
+osiąga pesymistyczne ograniczenie $n$. O liczbie rund decyduje więc numeracja wierzchołków, a nie sam kształt grafu.
+Kraty potrzebują nieco więcej rund niż cykle o podobnej liczbie wierzchołków.
+W grafach geometrycznych, inaczej niż w grafach losowych, liczba rund nie rośnie monotonicznie z gęstością:
+dla największego badanego $r$ średnia spada.
+
+\end{document}
