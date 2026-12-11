@@ -84,10 +84,13 @@ func update(v *Node) {
 	v.state.selected = activate
 }
 
-// continously runs the MIS algorithm
-func run(v *Node, startSending *Barrier, sendComplete *Barrier, receiveComplete *Barrier, updateComplete *Barrier) {
+// continously runs the MIS algorithm until stop is set
+func run(v *Node, stop *bool, startSending *Barrier, sendComplete *Barrier, receiveComplete *Barrier, updateComplete *Barrier) {
 	for true {
 		startSending.Wait()
+		if *stop {
+			return
+		}
 		sendBeacon(v)
 		sendComplete.Wait()
 		receiveBeacon(v)
@@ -201,9 +204,87 @@ func makeCycle(n int) Network {
 	return network
 }
 
-func makeRandom(n int, m int) Network {
+// line is randomly renumbered
+func makeRandomLine(n int) Network {
+	network := makeNetwork(n)
+	p := rand.Perm(n)
+	for i := 0; i+1 < n; i++ {
+		toggleEdge(p[i], p[i+1], &network)
+	}
+	return network
+}
+
+// grid with w columns and n/w rows, randomly renumbered
+func makeGrid(n int, w int) Network {
+	if w <= 0 || n%w != 0 {
+		panic("Number of nodes must be divisible by number of columns")
+	}
+	network := makeNetwork(n)
+	p := rand.Perm(n)
+	for i := 0; i < n; i++ {
+		if i%w+1 < w {
+			toggleEdge(p[i], p[i+1], &network)
+		}
+		if i+w < n {
+			toggleEdge(p[i], p[i+w], &network)
+		}
+	}
+	return network
+}
+
+// cycle with consecutive ids
+func makeOrderedCycle(n int) Network {
 	network := makeNetwork(n)
 	for i := 0; i < n; i++ {
+		toggleEdge(i, (i+1)%n, &network)
+	}
+	return network
+}
+
+// grid with w columns and n/w rows, numbered row by row
+func makeOrderedGrid(n int, w int) Network {
+	if w <= 0 || n%w != 0 {
+		panic("Number of nodes must be divisible by number of columns")
+	}
+	network := makeNetwork(n)
+	for i := 0; i < n; i++ {
+		if i%w+1 < w {
+			toggleEdge(i, i+1, &network)
+		}
+		if i+w < n {
+			toggleEdge(i, i+w, &network)
+		}
+	}
+	return network
+}
+
+// nodes are random points in the unit square, connected if their distance is less than r
+func makeGeometric(n int, r float64) Network {
+	network := makeNetwork(n)
+	x := make([]float64, n)
+	y := make([]float64, n)
+	for i := 0; i < n; i++ {
+		x[i] = rand.Float64()
+		y[i] = rand.Float64()
+	}
+	for i := 0; i < n; i++ {
+		for j := i + 1; j < n; j++ {
+			dx := x[i] - x[j]
+			dy := y[i] - y[j]
+			if dx*dx+dy*dy < r*r {
+				toggleEdge(i, j, &network)
+			}
+		}
+	}
+	return network
+}
+
+func makeRandom(n int, m int) Network {
+	network := makeNetwork(n)
+	if m > n*(n-1)/2 {
+		panic("Too many edges")
+	}
+	for i := 0; i < m; i++ {
 		u := rand.Intn(n)
 		v := rand.Intn(n)
 		for u == v || network.edges[u][v] {
@@ -215,37 +296,65 @@ func makeRandom(n int, m int) Network {
 	return network
 }
 
-func main() {
-	fmt.Println("Number of nodes")
-	var n int
-	fmt.Scan(&n)
+// reads the network shape and returns a generator of networks of this shape
+func readShape(n int) func() Network {
 	fmt.Println("Select initial network shape")
 	fmt.Println("1 - line")
 	fmt.Println("2 - cycle")
 	fmt.Println("3 - random")
+	fmt.Println("4 - randomly numbered line")
+	fmt.Println("5 - grid")
+	fmt.Println("6 - random geometric")
+	fmt.Println("7 - sequentially numbered cycle")
+	fmt.Println("8 - sequentially numbered grid")
 	var t int
 	fmt.Scan(&t)
-	var network Network
 	if t == 1 {
-		network = makeLine(n)
+		return func() Network { return makeLine(n) }
 	} else if t == 2 {
-		network = makeCycle(n)
+		return func() Network { return makeCycle(n) }
 	} else if t == 3 {
 		fmt.Println("Select number of edges")
 		var m int
 		fmt.Scan(&m)
-		network = makeRandom(n, m)
-	} else {
-		panic("Unsupported network shape")
+		return func() Network { return makeRandom(n, m) }
+	} else if t == 4 {
+		return func() Network { return makeRandomLine(n) }
+	} else if t == 5 {
+		fmt.Println("Select number of columns")
+		var w int
+		fmt.Scan(&w)
+		return func() Network { return makeGrid(n, w) }
+	} else if t == 6 {
+		fmt.Println("Select connection radius")
+		var r float64
+		fmt.Scan(&r)
+		return func() Network { return makeGeometric(n, r) }
+	} else if t == 7 {
+		return func() Network { return makeOrderedCycle(n) }
+	} else if t == 8 {
+		fmt.Println("Select number of columns")
+		var w int
+		fmt.Scan(&w)
+		return func() Network { return makeOrderedGrid(n, w) }
 	}
+	panic("Unsupported network shape")
+}
+
+func interactive() {
+	fmt.Println("Number of nodes")
+	var n int
+	fmt.Scan(&n)
+	network := readShape(n)()
 	printEdges(&network)
 	printSet(&network)
+	stop := false
 	startSending := NewBarrier(n + 1)
 	sendComplete := NewBarrier(n + 1)
 	receiveComplete := NewBarrier(n + 1)
 	updateComplete := NewBarrier(n + 1)
 	for i := 0; i < n; i++ {
-		go run(&network.nodes[i], &startSending, &sendComplete, &receiveComplete, &updateComplete)
+		go run(&network.nodes[i], &stop, &startSending, &sendComplete, &receiveComplete, &updateComplete)
 	}
 	for true {
 		cnt := 0
@@ -270,5 +379,63 @@ func main() {
 			toggleEdge(u, v, &network)
 		}
 		printEdges(&network)
+	}
+}
+
+// measures the average number of rounds to stabilization from the initial state
+// (no node selected) over many independently generated networks
+func experiment() {
+	fmt.Println("Number of nodes")
+	var n int
+	fmt.Scan(&n)
+	generate := readShape(n)
+	fmt.Println("Number of trials")
+	var trials int
+	fmt.Scan(&trials)
+	if trials <= 0 {
+		panic("Invalid number of trials")
+	}
+	total, minCnt, maxCnt := 0, n+1, 0
+	for i := 0; i < trials; i++ {
+		network := generate()
+		stop := false
+		startSending := NewBarrier(n + 1)
+		sendComplete := NewBarrier(n + 1)
+		receiveComplete := NewBarrier(n + 1)
+		updateComplete := NewBarrier(n + 1)
+		for i := 0; i < n; i++ {
+			go run(&network.nodes[i], &stop, &startSending, &sendComplete, &receiveComplete, &updateComplete)
+		}
+		cnt := 0
+		for !check(&network) {
+			startSending.Wait()
+			sendComplete.Wait()
+			receiveComplete.Wait()
+			updateComplete.Wait()
+			cnt++
+		}
+		// terminate node goroutines
+		stop = true
+		startSending.Wait()
+		total += cnt
+		minCnt = min(minCnt, cnt)
+		maxCnt = max(maxCnt, cnt)
+	}
+	fmt.Printf("Average number of rounds: %.2f (min %d, max %d, %d trials)\n",
+		float64(total)/float64(trials), minCnt, maxCnt, trials)
+}
+
+func main() {
+	fmt.Println("Select mode")
+	fmt.Println("1 - interactive")
+	fmt.Println("2 - average number of rounds to stabilization")
+	var mode int
+	fmt.Scan(&mode)
+	if mode == 1 {
+		interactive()
+	} else if mode == 2 {
+		experiment()
+	} else {
+		panic("Unsupported mode")
 	}
 }
