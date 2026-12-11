@@ -8,7 +8,7 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{hyperref}
 
-\title{Samostabilizujący się algortym utrzymujący zbiór niezależny  - raport}
+\title{Samostabilizujący się algorytm utrzymujący zbiór niezależny -- raport}
 \author{Kacper Paciorek}
 \date{\today}
 
@@ -23,87 +23,87 @@
 Topologię sieci będziemy modelować jako graf $G=(V, E)$. Przypomnijmy najpierw definicję zbioru niezależnego.
 
 \begin{definition}
-    Podzbiór $S \subset V$ wierzchołków grafu $G$ nazywamy niezależnym jeśli dla dowolnych $u, v \in S$ w grafie nie występuje krawędź $uv$.
+    Podzbiór $S \subset V$ wierzchołków grafu $G$ nazywamy niezależnym, jeśli dla dowolnych $u, v \in S$ w grafie nie występuje krawędź $uv$.
 \end{definition}
 
 \begin{definition}
-    Podzbiór niezależny $S$ nazywamy maksymalnym jeśli nie istnieje zbiór niezależny $S'$, taki że $S \subsetneq S'$.
+    Podzbiór niezależny $S$ nazywamy maksymalnym, jeśli nie istnieje zbiór niezależny $S'$ taki, że $S \subsetneq S'$.
 \end{definition}
 
 Warto podkreślić, że podzbiór maksymalny to co innego niż podzbiór największy. 
 
-W problemie z pracy topologia sieci nie jest stała. Zmienia się w czasie. Przyjmujemy, że zbiór wierzhołków jest stały natomiast 
+W problemie z pracy topologia sieci nie jest stała. Zmienia się w czasie. Przyjmujemy, że zbiór wierzchołków jest stały, natomiast 
 krawędzie mogą pojawiać się i znikać. W tej sytuacji nie ma sensu algorytm, który raz się zakończy. Potrzebna jest taka procedura, która będzie działać ciągle 
 i dostosowywać się do zmian. Dokładniej:
 
 \begin{definition}
-    \textbf{Algorytm samostabilizujący się} to taki algorytm który działa w sposób ciągły i z dowolonego stanu dochodzi do poprawnego w skończonej liczbie rund. Po osiągnięciu poprawnego stanu wybrany zbiór przestaja się zmieniać (algorytm się stabilizuje).
+    \textbf{Algorytm samostabilizujący się} to taki algorytm, który działa w sposób ciągły i z dowolnego stanu dochodzi do poprawnego w skończonej liczbie rund. Po osiągnięciu poprawnego stanu wybrany zbiór przestaje się zmieniać (algorytm się stabilizuje).
 \end{definition}
 
 Podsumowując założenia algorytmu przedstawionego w pracy:
 \begin{enumerate}
     \item Zbiór $V$ jest stały.
     \item Wierzchołki mają unikatowe id.
-    \item $E$ zmienia się w czasie
-    \item Algorytm wyznacza maksymalny zbiór niezależny w sposób samostabilizujący się
+    \item $E$ zmienia się w czasie.
+    \item Algorytm wyznacza maksymalny zbiór niezależny w sposób samostabilizujący się.
     \item Obliczenia odbywają się w synchronicznych rundach.
 \end{enumerate}
 
 \subsection{Model obliczeń}
-Warto powiedzieć nieco więcej na temat modelu obliczeń. Zamiast korzystać z bezpośrednich połączeń 
+Warto powiedzieć nieco więcej na temat modelu obliczeń. Zamiast korzystać z bezpośrednich połączeń, 
 węzły komunikują się ze sobą za pomocą wiadomości \textbf{beacon}.
 
 Inspiracja jest następująca. Wyobraźmy sobie, że nasze węzły to urządzenia przenośne z komunikacją bezprzewodową. 
 Wraz z przemieszczaniem się różne pary tych urządzeń mogą wchodzić w swój zasięg lub oddalać się na tyle, że stracą połączenie. 
-Aby wiedzieć jakie urządzenia są w pobliżu urządzenia mogą regularnie wysyłać sygnał w eter, który zostanie odebrany przez wszystkie 
+Aby wiedzieć, jakie urządzenia są w pobliżu, urządzenia mogą regularnie wysyłać sygnał w eter, który zostanie odebrany przez wszystkie 
 urządzenia znajdujące się w zasięgu. 
 
-W ten sposób właśnie rozumiemy wiadomości \textbf{beacon}. Dochodzą one do wszystkich aktualnych sąsiadów danego węzła ale ten nie musi znać swoich sąsiadów aby wysłać im wiadomość.
-Korzystając z takich wiadomości można łatwo zaimplementować protokół utrzymujący listę aktualnych sąsiadów. W tym celu co okres $T$ wszystkie węzły wysyłają wiadomości beacon. Każdy z nich utrzymuję 
-listę aktualnych sąsiadów. Wierzchołek $i$ po otrzymaniu wiadomości od $j$ sprawdza czy jest on w aktualnej liście sąsiedztwa. Jeśli nie to jest on do niej dodawany. Ponadto wierzchołki trzymają
-czas kiedy ostatnio otrzymały komunikat od danego sąsiada. Jeśli minie zbyt długo od ostatniego komunikatu to usuwamy wierzchołek z listy sąsiadów. Zakładając to że komunikaty na pewno dochodzą z ograniczonym opóźnieniem i mamy
-zsynchronizowane zegary można zagwarantować że taka lista będzie poprawna. 
+W ten sposób właśnie rozumiemy wiadomości \textbf{beacon}. Dochodzą one do wszystkich aktualnych sąsiadów danego węzła, ale ten nie musi znać swoich sąsiadów, aby wysłać im wiadomość.
+Korzystając z takich wiadomości można łatwo zaimplementować protokół utrzymujący listę aktualnych sąsiadów. W tym celu co okres $T$ wszystkie węzły wysyłają wiadomości beacon. Każdy z nich utrzymuje 
+listę aktualnych sąsiadów. Wierzchołek $i$ po otrzymaniu wiadomości od $j$ sprawdza, czy jest on w aktualnej liście sąsiedztwa. Jeśli nie, to jest on do niej dodawany. Ponadto wierzchołki trzymają
+czas, kiedy ostatnio otrzymały komunikat od danego sąsiada. Jeśli minie zbyt długo od ostatniego komunikatu to usuwamy wierzchołek z listy sąsiadów. Zakładając, że komunikaty na pewno dochodzą z ograniczonym opóźnieniem i mamy
+zsynchronizowane zegary, można zagwarantować, że taka lista będzie poprawna. 
 
-Łatwo dodać do wiadomości beacon dodatkowe informację o stanie wierzchołka. W naszym przypadku będziemy przesyłać wartość $x(i)$. Jest to zmienna binarna, która znaczy czy wierzchołek uważa, że jest w zbiorze niezależnym. 
-W ten sposób każdy wierzchołek utrzymuję aktualny stan sąsiadów. 
+Łatwo dodać do wiadomości beacon dodatkowe informacje o stanie wierzchołka. W naszym przypadku będziemy przesyłać wartość $x(i)$. Jest to zmienna binarna, która oznacza, czy wierzchołek uważa, że jest w zbiorze niezależnym. 
+W ten sposób każdy wierzchołek utrzymuje aktualny stan sąsiadów. 
 
 Dzięki temu właściwa część algorytmu ma dostęp do tablicy ze stanem sąsiadów i nie musi sama wysyłać ani odbierać żadnych wiadomości. 
-Przyjmujemy, że algorytm działa w rundach, gdzie jedna runda polega na przesłaniu i odebraniu wiadomości beacon a następnie zaktualizowania stanu wierzchołka na podstawie informacji z sąsiadów.
+Przyjmujemy, że algorytm działa w rundach, gdzie jedna runda polega na przesłaniu i odebraniu wiadomości beacon, a następnie zaktualizowaniu stanu wierzchołka na podstawie informacji z sąsiadów.
 
 
 \section{Algorytm}
 
-Jeśli $N(i)$ to sąsiedztwo wierzchołka $i$ to algorytm można opisać w następujący sposób:
+Jeśli $N(i)$ to sąsiedztwo wierzchołka $i$, to algorytm można opisać w następujący sposób:
 
-$$x(i) = |\{j \in N(i): j > i \land x(j) = 1\} = \emptyset|$$
-Opisując to słowami wierzchołek jest w danej rundzie aktywny dokładnie wtedy gdy w poprzedniej żaden z jego sąsiadów o większym id nie był aktywny.
-To tu wykorzystujemy założenie o unikatowych id.
+$$x(i) = [\{j \in N(i): j > i \land x(j) = 1\} = \emptyset]$$
+Opisując to słowami: wierzchołek jest w danej rundzie aktywny dokładnie wtedy, gdy w poprzedniej żaden z jego sąsiadów o większym id nie był aktywny.
+Właśnie tu wykorzystujemy założenie o unikatowych id.
 
 \section{Poprawność i stabilizacja}
 \begin{theorem}
-    Jeśli algorytm się ustabilizował to $S = \{ i: x(i) = 1 \}$ jest maksymalnym zbiorem niezależnym.
+    Jeśli algorytm się ustabilizował, to $S = \{ i: x(i) = 1 \}$ jest maksymalnym zbiorem niezależnym.
 \end{theorem}
 \begin{proof}
-    Jeśli $u, v \in S$ oraz $uv \in E$ to któryś z wierzchołków ma mniejsze id zatem przestanie być aktywny w następnej rundzie. To dowodzi, że $S$ jest niezależny.
-    Z drugiej strony jeśli $v$ nie ma żadnego sąsiada, który jest w $S$ to w szczególności nie ma żadnego sąsiada w $S$ o większym id. Oznacza to, że w następnej rundzie
+    Jeśli $u, v \in S$ oraz $uv \in E$, to któryś z wierzchołków ma mniejsze id, zatem przestanie być aktywny w następnej rundzie. To dowodzi, że $S$ jest niezależny.
+    Z drugiej strony jeśli $v$ nie ma żadnego sąsiada, który jest w $S$, to w szczególności nie ma żadnego sąsiada w $S$ o większym id. Oznacza to, że w następnej rundzie
     będzie aktywny. To dowodzi, że po stabilizacji $S$ jest też maksymalny.
 \end{proof}
 
-Pozostaje jeszcze pytanie czy algorytm na pewno się stabilizuje.
+Pozostaje jeszcze pytanie, czy algorytm na pewno się stabilizuje.
 
 \begin{theorem}
     Z dowolnego stanu algorytm stabilizuje się po co najwyżej $n$ (liczba wierzchołków) rundach.
 \end{theorem}
 \begin{proof}
-    Niech $v_1 > \dots > v_n$ to węzły posortowane malejąco po ID. Pokażemy, że wtedy wartość $x_t(v_k)$ jest stała dla wszystkich czasów
+    Niech $v_1 > \dots > v_n$ to węzły posortowane malejąco po id. Pokażemy, że wtedy wartość $x_t(v_k)$ jest stała dla wszystkich czasów
     $t \geq k$. Zauważmy, że stan wierzchołka $v_i$ przy takiej numeracji zależy tylko od stanu wierzchołków $v_j$ dla $j < i$. Dowód przez indukcję.
-    Dla $k=1$ jest to oczywiste bo stan nie jest zależny od innych wierzchołków. Krok indukcyjny przebiega następująco. Jeśli $v_1, \dots v_i$ już się ustabilizowały to 
-    w każdej kolejnej rundzie $v_{i+1}$ ma taki sam stan bo jest obliczane na podstawie tych samych zmiennych. Mamy tylko ekstra rundę opóźnienia aby informacje z sąsiadów do nas dotarły.
+    Dla $k=1$ jest to oczywiste, bo stan nie jest zależny od innych wierzchołków. Krok indukcyjny przebiega następująco. Jeśli $v_1, \dots, v_i$ już się ustabilizowały, to 
+    w każdej kolejnej rundzie $v_{i+1}$ ma taki sam stan, bo jest on obliczany na podstawie tych samych zmiennych. Mamy tylko dodatkową rundę opóźnienia, aby informacje z sąsiadów do nas dotarły.
     Z udowodnionego faktu widać, że po czasie $n$ stabilizują się już wszystkie wierzchołki.
 \end{proof}
 
 
-Naturalnym pytaniem jest czy jest to optymalne ograniczenie. Okazuje, się że tak. Jest ono osiągna kiedy weźmiemy wierzchołki połączone w ścieżkę i ponumerowane po kolei.
+Naturalnym pytaniem jest, czy jest to optymalne ograniczenie. Okazuje się, że tak. Jest ono osiągane, kiedy weźmiemy wierzchołki połączone w ścieżkę i ponumerowane po kolei.
 Wtedy w kolejnych rundach będzie się odwracał stan coraz krótszych prefiksów. Stabilizacja nastąpi dopiero po $n$ rundach.
 
 
